@@ -69,6 +69,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.lbs : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.lbs : (
         v.edge_zone == null || (length(v.edge_zone) > 0)
       )
     ])
@@ -77,10 +85,42 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.lbs : (
+        v.sku == null || (contains(["Basic", "Gateway", "Standard"], v.sku))
+      )
+    ])
+    error_message = "must be one of: Basic, Gateway, Standard"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.lbs : (
+        v.sku_tier == null || (contains(["Global", "Regional"], v.sku_tier))
+      )
+    ])
+    error_message = "must be one of: Global, Regional"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.lbs : (
         v.frontend_ip_configuration == null || alltrue([for item in v.frontend_ip_configuration : (length(item.name) > 0)])
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.lbs : (
+        v.frontend_ip_configuration == null || alltrue([for item in v.frontend_ip_configuration : (item.private_ip_address_version == null || (contains(["IPv4", "IPv6"], item.private_ip_address_version)))])
+      )
+    ])
+    error_message = "must be one of: IPv4, IPv6"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.lbs : (
+        v.frontend_ip_configuration == null || alltrue([for item in v.frontend_ip_configuration : (item.private_ip_address_allocation == null || (contains([for v in ["Dynamic", "Static"] : lower(v)], lower(item.private_ip_address_allocation))))])
+      )
+    ])
+    error_message = "must be one of: Dynamic, Static"
   }
   validation {
     condition = alltrue([
@@ -122,6 +162,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 18 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 13 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
